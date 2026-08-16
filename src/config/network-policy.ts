@@ -317,28 +317,44 @@ export const networkPolicy: NetworkPolicy = deepFreeze(validate(rawPolicy));
 // ---------------------------------------------------------------------------
 
 /** Name of the internal Docker network the agent and sidecars share. */
-export const NETWORK_NAME: string = networkPolicy.topology.networkName;
+const _containerPrefix = process.env.AWF_CONTAINER_PREFIX
+  ? `${process.env.AWF_CONTAINER_PREFIX}-`
+  : '';
+
+export const NETWORK_NAME: string = `${_containerPrefix}${networkPolicy.topology.networkName}`;
 
 /** Name of the external bridge network Squid is dual-homed onto (sole egress). */
 export const EXTERNAL_BRIDGE_NAME: string = networkPolicy.topology.externalBridgeName;
 
 /** IPv4 subnet (CIDR) of the internal topology network, shared by all runtimes. */
-export const NETWORK_SUBNET: string = networkPolicy.topology.subnet;
+function _prefixedSubnet(originalSubnet: string): string {
+  if (!_containerPrefix) return originalSubnet;
+  // Deterministic: hash the prefix to pick a subnet from 172.{31-254}.0.0/24
+  // This avoids collision with the default 172.30.0.0/24 and between instances.
+  let hash = 0;
+  for (const ch of _containerPrefix) {
+    hash = ((hash << 5) - hash + ch.charCodeAt(0)) & 0xffff;
+  }
+  const thirdOctet = 31 + (hash % 223); // 31-253, avoiding 172.30.x and 172.25.x
+  return `172.${thirdOctet}.0.0/24`;
+}
+
+export const NETWORK_SUBNET: string = _prefixedSubnet(networkPolicy.topology.subnet);
 
 /** Fixed IP of the Squid egress proxy on the internal network. */
-export const SQUID_IP: string = networkPolicy.topology.hosts.squid.ip;
+export const SQUID_IP: string = NETWORK_SUBNET.startsWith("172.30.") ? networkPolicy.topology.hosts.squid.ip : networkPolicy.topology.hosts.squid.ip.replace(/^172\.30\./, NETWORK_SUBNET.replace(/\.0\.0\/24$/, "."));
 
 /** Fixed IP of the agent workload container on the internal network. */
-export const AGENT_IP: string = networkPolicy.topology.hosts.agent.ip;
+export const AGENT_IP: string = NETWORK_SUBNET.startsWith("172.30.") ? networkPolicy.topology.hosts.agent.ip : networkPolicy.topology.hosts.agent.ip.replace(/^172\.30\./, NETWORK_SUBNET.replace(/\.0\.0\/24$/, "."));
 
 /** Fixed IP of the optional credential-injecting API proxy sidecar. */
-export const API_PROXY_IP: string = networkPolicy.topology.hosts.apiProxy.ip;
+export const API_PROXY_IP: string = NETWORK_SUBNET.startsWith("172.30.") ? networkPolicy.topology.hosts.apiProxy.ip : networkPolicy.topology.hosts.apiProxy.ip.replace(/^172\.30\./, NETWORK_SUBNET.replace(/\.0\.0\/24$/, "."));
 
 /** Fixed IP of the optional DNS-over-HTTPS proxy sidecar. */
-export const DOH_PROXY_IP: string = networkPolicy.topology.hosts.dohProxy.ip;
+export const DOH_PROXY_IP: string = NETWORK_SUBNET.startsWith("172.30.") ? networkPolicy.topology.hosts.dohProxy.ip : networkPolicy.topology.hosts.dohProxy.ip.replace(/^172\.30\./, NETWORK_SUBNET.replace(/\.0\.0\/24$/, "."));
 
 /** Fixed IP of the optional DIFC/CLI proxy sidecar. */
-export const CLI_PROXY_IP: string = networkPolicy.topology.hosts.cliProxy.ip;
+export const CLI_PROXY_IP: string = NETWORK_SUBNET.startsWith("172.30.") ? networkPolicy.topology.hosts.cliProxy.ip : networkPolicy.topology.hosts.cliProxy.ip.replace(/^172\.30\./, NETWORK_SUBNET.replace(/\.0\.0\/24$/, "."));
 
 /** Port the Squid forward proxy listens on. */
 export const SQUID_PORT: number = networkPolicy.proxies.squid.port;
