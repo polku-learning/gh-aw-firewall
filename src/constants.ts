@@ -2,15 +2,25 @@
  * Container names used in Docker Compose and referenced by docker CLI commands.
  * Extracted as constants so that generateDockerCompose() and helpers like
  * fastKillAgentContainer() stay in sync.
+ *
+ * AWF_CONTAINER_PREFIX: when set, all container names are prefixed with this
+ * value plus a dash, enabling multiple concurrent AWF instances on one Docker
+ * daemon. Example: AWF_CONTAINER_PREFIX=run-123 → 'run-123-awf-agent'.
  */
-export const AGENT_CONTAINER_NAME = 'awf-agent';
-export const SQUID_CONTAINER_NAME = 'awf-squid';
-export const IPTABLES_INIT_CONTAINER_NAME = 'awf-iptables-init';
-export const API_PROXY_CONTAINER_NAME = 'awf-api-proxy';
-export const DOH_PROXY_CONTAINER_NAME = 'awf-doh-proxy';
-export const CLI_PROXY_CONTAINER_NAME = 'awf-cli-proxy';
-export const ENCLAVE_MCP_SERVER_CONTAINER_NAME = 'awf-enclave-mcp-server';
-export const ENCLAVE_AGENT_API_PROXY_CONTAINER_NAME = 'awf-enclave-agent-api-proxy';
+const containerPrefix = process.env.AWF_CONTAINER_PREFIX
+  ? `${process.env.AWF_CONTAINER_PREFIX}-`
+  : '';
+
+const prefixed = (name: string): string => `${containerPrefix}${name}`;
+
+export const AGENT_CONTAINER_NAME = prefixed('awf-agent');
+export const SQUID_CONTAINER_NAME = prefixed('awf-squid');
+export const IPTABLES_INIT_CONTAINER_NAME = prefixed('awf-iptables-init');
+export const API_PROXY_CONTAINER_NAME = prefixed('awf-api-proxy');
+export const DOH_PROXY_CONTAINER_NAME = prefixed('awf-doh-proxy');
+export const CLI_PROXY_CONTAINER_NAME = prefixed('awf-cli-proxy');
+export const ENCLAVE_MCP_SERVER_CONTAINER_NAME = prefixed('awf-enclave-mcp-server');
+export const ENCLAVE_AGENT_API_PROXY_CONTAINER_NAME = prefixed('awf-enclave-agent-api-proxy');
 
 // SQUID_PORT is centralized in src/config/sandbox-network-policy.json and
 // re-exported here so existing import sites keep working unchanged.
