@@ -8,6 +8,7 @@ import { ACT_PRESET_BASE_IMAGE, getSafeHostUid, getSafeHostGid } from '../host-i
 import { buildRuntimeImageRef } from '../image-tag';
 import { resolveDockerRuntime, runtimeNeedsStaticDns, runtimeUsesComposeAgent } from '../container-runtime';
 import { buildInternalServiceHosts } from './internal-service-hosts';
+import { TMP_ROOT } from '../constants';
 import { logger } from '../logger';
 import { WrapperConfig } from '../types';
 import { NetworkConfig, ImageBuildConfig } from './squid-service';
@@ -61,8 +62,10 @@ function buildAgentSecurityConfig(config: WrapperConfig): any {
     // memory is fully isolated from the host and other containers. Size is capped at 64MB
     // (Docker's default). noexec and nosuid flags restrict abuse vectors.
     tmpfs: [
-      '/tmp/gh-aw/mcp-logs:rw,noexec,nosuid,size=1m',
-      '/host/tmp/gh-aw/mcp-logs:rw,noexec,nosuid,size=1m',
+      // Both paths honor AWF_TMP_ROOT so side-by-side stacks hide their own
+      // mcp-logs directory (the /host variant covers chroot mode's host view).
+      `${TMP_ROOT}/mcp-logs:rw,noexec,nosuid,size=1m`,
+      `/host${TMP_ROOT}/mcp-logs:rw,noexec,nosuid,size=1m`,
       `${config.workDir}:rw,noexec,nosuid,size=1m`,
       `/host${config.workDir}:rw,noexec,nosuid,size=1m`,
       '/host/dev/shm:rw,noexec,nosuid,nodev,size=65536k',

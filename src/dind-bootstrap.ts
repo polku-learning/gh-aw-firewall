@@ -1,12 +1,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import execa from 'execa';
+import { TMP_ROOT } from './constants';
 import { getLocalDockerEnv } from './docker-host';
 import { logger } from './logger';
 import { WrapperConfig } from './types';
 
 const DEFAULT_STAGING_IMAGE = 'ghcr.io/github/gh-aw-firewall/agent:latest';
-const DEFAULT_DIND_WORKDIR = '/tmp/gh-aw';
+const DEFAULT_DIND_WORKDIR = TMP_ROOT;
 const SAFE_BINARY_NAME_REGEX = /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/;
 const DEFAULT_PRE_STAGE_DIRS = [
   '.cache',

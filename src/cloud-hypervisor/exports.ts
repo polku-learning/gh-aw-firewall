@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import * as path from 'path';
+import { TMP_ROOT } from '../constants';
 
 export type CloudHypervisorExportMode = 'ro' | 'rw';
 
@@ -49,7 +50,7 @@ export async function resolveCloudHypervisorExports(
   }
   candidates.push({
     tag: 'tmp-gh-aw',
-    source: '/tmp/gh-aw',
+    source: TMP_ROOT,
     target: '/tmp/gh-aw',
     mode: 'rw',
     required: false,

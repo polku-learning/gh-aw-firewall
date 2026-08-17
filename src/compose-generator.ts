@@ -12,7 +12,7 @@ import { assembleOptionalServices } from './services/optional-services';
 import { buildComposeNetworks } from './compose-network';
 import { runtimeNeedsStaticDns, runtimeUsesComposeAgent } from './container-runtime';
 import { API_PROXY_PORTS } from './types/ports';
-import { EXTERNAL_BRIDGE_NAME } from './config/network-policy';
+import { EXTERNAL_BRIDGE_NAME, hostPort } from './config/network-policy';
 import {
   ENCLAVE_AGENT_EGRESS_NETWORK,
   ENCLAVE_AGENT_NETWORK,
@@ -162,7 +162,8 @@ export function generateDockerCompose(
       proxyService.ports = [];
     }
     for (const port of Object.values(API_PROXY_PORTS)) {
-      proxyService.ports.push(`${port}:${port}`);
+      // Host side honors AWF_HOST_PORT_OFFSET for side-by-side stacks.
+      proxyService.ports.push(`${hostPort(port)}:${port}`);
     }
     // Attach to external network so port publishing works with internal awf-net
     if (config.networkIsolation) {

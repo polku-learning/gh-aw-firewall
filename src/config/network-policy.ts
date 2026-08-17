@@ -323,6 +323,35 @@ const _containerPrefix = process.env.AWF_CONTAINER_PREFIX
 
 export const NETWORK_NAME: string = `${_containerPrefix}${networkPolicy.topology.networkName}`;
 
+/**
+ * AWF_HOST_PORT_OFFSET: integer added to the HOST side of every
+ * host-published port mapping (e.g. Squid's `${hostPort}:${containerPort}`
+ * compose publish). Container-internal ports are unchanged — the agent
+ * reaches services by container name:port inside the stack network — so
+ * a second AWF stack can run concurrently on one Docker daemon host without
+ * host port collisions. Default 0.
+ */
+const _hostPortOffsetRaw = process.env.AWF_HOST_PORT_OFFSET;
+export const HOST_PORT_OFFSET: number = (() => {
+  if (_hostPortOffsetRaw === undefined || _hostPortOffsetRaw === '') return 0;
+  const n = Number(_hostPortOffsetRaw);
+  if (!Number.isInteger(n) || n < 0) {
+    throw new Error(
+      `Invalid AWF_HOST_PORT_OFFSET: ${_hostPortOffsetRaw}. Must be a non-negative integer.`,
+    );
+  }
+  return n;
+})();
+
+/** Maps a container-side port to its host-side published port (port + AWF_HOST_PORT_OFFSET). */
+export function hostPort(port: number): number {
+  const mapped = port + HOST_PORT_OFFSET;
+  if (!Number.isInteger(mapped) || mapped < 1 || mapped > 65535) {
+    throw new Error(`AWF_HOST_PORT_OFFSET=${HOST_PORT_OFFSET} pushes port ${port} out of 1-65535`);
+  }
+  return mapped;
+}
+
 /** Name of the external bridge network Squid is dual-homed onto (sole egress). */
 export const EXTERNAL_BRIDGE_NAME: string = networkPolicy.topology.externalBridgeName;
 

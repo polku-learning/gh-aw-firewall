@@ -13,6 +13,14 @@ const containerPrefix = process.env.AWF_CONTAINER_PREFIX
 
 const prefixed = (name: string): string => `${containerPrefix}${name}`;
 
+/**
+ * AWF_TMP_ROOT: root directory for AWF's host-side shared state (currently
+ * the MCP logs directory, e.g. `${AWF_TMP_ROOT}/mcp-logs`). Default
+ * /tmp/gh-aw. Two concurrent AWF stacks on one host must not share this
+ * root; set AWF_TMP_ROOT per stack alongside AWF_CONTAINER_PREFIX.
+ */
+export const TMP_ROOT: string = process.env.AWF_TMP_ROOT || '/tmp/gh-aw';
+
 export const AGENT_CONTAINER_NAME = prefixed('awf-agent');
 export const SQUID_CONTAINER_NAME = prefixed('awf-squid');
 export const IPTABLES_INIT_CONTAINER_NAME = prefixed('awf-iptables-init');

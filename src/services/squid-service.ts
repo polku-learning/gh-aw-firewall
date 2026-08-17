@@ -1,4 +1,5 @@
 import { SQUID_PORT, SQUID_CONTAINER_NAME } from '../constants';
+import { hostPort } from '../config/network-policy';
 import { SslConfig } from '../host-env';
 import { parseImageTag, assignImageSource } from '../image-tag';
 import { logger } from '../logger';
@@ -77,7 +78,9 @@ export function buildSquidService(params: SquidServiceParams): any {
       retries: 10,
       start_period: '5s',
     },
-    ports: [`${SQUID_PORT}:${SQUID_PORT}`],
+    // Host side honors AWF_HOST_PORT_OFFSET for side-by-side stacks; the
+    // container-internal port (agent→squid inside awf-net) is unchanged.
+    ports: [`${hostPort(SQUID_PORT)}:${SQUID_PORT}`],
     // Security hardening: Drop unnecessary capabilities
     // Squid only needs network capabilities, not system administration capabilities
     cap_drop: [

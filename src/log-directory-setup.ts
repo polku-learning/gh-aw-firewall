@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { TMP_ROOT } from './constants';
 import { logger } from './logger';
 import { getSafeHostUid, getSafeHostGid } from './host-env';
 import { LogPaths } from './log-paths';
@@ -116,12 +117,12 @@ export function prepareLogDirectories(logPaths: LogPaths): void {
   });
   logger.debug(`CLI proxy logs directory created at: ${logPaths.cliProxyLogs}`);
 
-  // Create /tmp/gh-aw/mcp-logs directory
+  // Create `${AWF_TMP_ROOT}/mcp-logs` directory (default /tmp/gh-aw/mcp-logs)
   // This directory exists on the HOST for MCP gateway to write logs
   // Inside the AWF container, it's hidden via tmpfs mount (see generateDockerCompose)
   // Uses mode 0o777 to allow GitHub Actions workflows and MCP gateway to create subdirectories
   // even when AWF runs as root (e.g., sudo awf)
-  const mcpLogsDir = '/tmp/gh-aw/mcp-logs';
+  const mcpLogsDir = `${TMP_ROOT}/mcp-logs`;
   if (ensureDirectory(mcpLogsDir, { mode: 0o777 })) {
     // Explicitly set permissions to 0o777 (not affected by umask)
     fs.chmodSync(mcpLogsDir, 0o777);
